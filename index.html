@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OZERYX LEAGUE - Officiel Free Fire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SDK FIREBASE (VERSION COMPAT POUR UNE STABILITÉ MAXIMALE) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sky: '#00bfff',
+                        orange_oz: '#ff8800',
+                        dark_oz: '#050a10',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #050a10;
+            color: #fff;
+            background-image: radial-gradient(circle at 50% 50%, #0a1520 0%, #050a10 100%);
+        }
+        .oswald { font-family: 'Oswald', sans-serif; }
+        .active-nav { 
+            background: linear-gradient(90deg, #00bfff, #ff8800); 
+            color: white !important; 
+            box-shadow: 0 0 25px rgba(0, 191, 255, 0.5); 
+        }
+        
+        section { display: none; }
+        section.active { display: block; animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-dark {
+            background: rgba(13, 20, 29, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 16px;
+            width: 100%;
+            outline: none;
+            transition: all 0.3s;
+            color: #fff;
+            backdrop-filter: blur(10px);
+        }
+        .input-dark:focus { 
+            border-color: #00bfff; 
+            background: rgba(13, 20, 29, 1);
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.15); 
+        }
+        
+        .card-glass {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 2rem;
+        }
+
+        .announcement-card {
+            background: linear-gradient(160deg, rgba(13, 20, 29, 0.8), rgba(5, 10, 16, 0.9));
+            border-radius: 2.5rem;
+            border: 1px solid rgba(0, 191, 255, 0.1);
+            transition: all 0.4s ease;
+        }
+        .announcement-card:hover { 
+            transform: translateY(-5px); 
+            border-color: #00bfff;
+            box-shadow: 0 10px 40px rgba(0, 191, 255, 0.1);
+        }
+
+        .btn-glow-sky {
+            background: linear-gradient(90deg, #00bfff, #0088ff);
+            box-shadow: 0 10px 20px rgba(0, 191, 255, 0.3);
+            transition: all 0.3s;
+        }
+        .btn-glow-sky:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(0, 191, 255, 0.5); }
+
+        .btn-glow-orange {
+            background: linear-gradient(90deg, #ff8800, #ff4400);
+            box-shadow: 0 10px 20px rgba(255, 136, 0, 0.3);
+            transition: all 0.3s;
+        }
+        .btn-glow-orange:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(255, 136, 0, 0.5); }
+
+        .toggle-btn { 
+            background: rgba(255, 255, 255, 0.03); 
+            border: 1px solid rgba(255, 255, 255, 0.05); 
+            transition: all 0.3s; 
+        }
+        .toggle-btn.active {
+            background: #00bfff; color: #050a10; font-weight: 800;
+            box-shadow: 0 0 20px rgba(0, 191, 255, 0.4);
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050a10; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00bfff; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+</head>
+<body class="overflow-x-hidden">
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="sticky top-0 z-50 bg-[#050a10]/80 backdrop-blur-xl border-b border-white/5">
+        <div class="bg-gradient-to-r from-sky via-blue-600 to-orange_oz py-4 text-center relative overflow-hidden">
+            <!-- Animation de fond discrète -->
+            <div class="absolute inset-0 bg-white/10 animate-pulse opacity-20"></div>
+            <h1 class="oswald text-3xl font-black tracking-tighter text-white uppercase italic drop-shadow-2xl relative z-10">
+                🏆 OZERYX LEAGUE 🏆
+            </h1>
+            <div id="sync-status" class="absolute right-6 top-1/2 -translate-y-1/2 hidden md:block">
+                <div class="flex items-center gap-2 bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                    <div id="status-dot" class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                    <span id="status-text" class="text-[9px] font-black uppercase tracking-widest italic text-gray-400">Hors-ligne</span>
+                </div>
+            </div>
+        </div>
+        <nav class="flex justify-center items-center gap-2 md:gap-8 py-4 px-4 overflow-x-auto no-scrollbar">
+            <button onclick="showSection('home')" class="nav-btn whitespace-nowrap px-6 py-2.5 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all active-nav uppercase italic">Accueil</button>
+            <button onclick="showSection('s2')" class="nav-btn whitespace-nowrap px-6 py-2.5 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all uppercase italic">Inscriptions</button>
+            <button onclick="showSection('s3')" class="nav-btn whitespace-nowrap px-6 py-2.5 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all uppercase italic">Règlement</button>
+            <button onclick="showSection('admin')" class="nav-btn whitespace-nowrap px-6 py-2.5 rounded-full text-xs font-bold text-gray-400 hover:text-white transition-all uppercase italic">Admin</button>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 min-h-screen">
+        
+        <!-- SECTION ACCUEIL -->
+        <section id="home" class="active space-y-16">
+            <!-- Hero Banner -->
+            <div class="relative h-[500px] md:h-[650px] rounded-[3.5rem] overflow-hidden shadow-2xl border border-white/5 group">
+                <img id="view-hero-img" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1350&q=80" class="w-full h-full object-cover opacity-50 group-hover:scale-105 transition-transform duration-1000">
+                <div class="absolute inset-0 bg-gradient-to-t from-dark_oz via-transparent to-black/20 flex flex-col justify-center items-center text-center p-8">
+                    <span class="bg-sky/20 text-sky border border-sky/30 text-[10px] font-black px-5 py-2 rounded-full uppercase tracking-[0.3em] mb-6 italic backdrop-blur-md">Saison 2 • Spam Duo</span>
+                    <h2 class="oswald text-6xl md:text-9xl font-black mb-6 tracking-tighter italic uppercase text-white drop-shadow-2xl">
+                        L'ÉLITE <span class="text-sky">FREE FIRE</span>
+                    </h2>
+                    <p id="view-hero-text" class="text-lg md:text-2xl text-gray-300 max-w-4xl font-light mb-12 italic leading-relaxed"></p>
+                    <div class="flex flex-col md:flex-row gap-6 w-full md:w-auto">
+                        <button onclick="showSection('s2')" class="btn-glow-sky text-dark_oz px-12 py-6 rounded-2xl font-black text-xl uppercase italic tracking-widest">Participer</button>
+                        <button onclick="showSection('s3')" class="bg-white/5 border border-white/10 text-white px-12 py-6 rounded-2xl font-black text-xl hover:bg-white/10 transition-all uppercase italic">Voir les règles</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-12">
+                <!-- Flux d'annonces Dynamique -->
+                <div class="lg:col-span-2 space-y-12">
+                    <div class="flex items-center justify-between">
+                        <h3 class="oswald text-4xl font-black italic uppercase flex items-center gap-4">
+                            <span class="w-12 h-12 bg-sky/10 rounded-2xl flex items-center justify-center text-sky text-3xl">📢</span> 
+                            Journal d'Ozeryx
+                        </h3>
+                    </div>
+                    
+                    <div id="view-announcements-list" class="grid gap-12">
+                        <!-- Les annonces seront injectées ici par Firebase -->
+                        <div class="text-center py-20 opacity-20 italic">Chargement des actualités...</div>
+                    </div>
+                </div>
+
+                <!-- Sidebar Recrutement / Infos -->
+                <div class="space-y-10">
+                    <div class="bg-gradient-to-br from-[#0d141d] to-[#050a10] p-12 rounded-[3rem] border border-sky/20 sky-glow sticky top-32">
+                        <div class="flex justify-between items-start mb-8">
+                            <span class="bg-orange_oz text-white text-[10px] font-black px-5 py-2 rounded-full uppercase italic">FLASH INFO</span>
+                            <div class="text-right">
+                                <p class="text-[9px] text-gray-500 font-black uppercase italic">Statut</p>
+                                <p class="text-green-500 font-black italic text-xs uppercase tracking-widest">OUVERT</p>
+                            </div>
+                        </div>
+                        <h3 id="view-rec-title" class="oswald text-4xl font-black mb-6 uppercase italic text-white leading-tight"></h3>
+                        <p id="view-rec-text" class="text-gray-400 mb-10 leading-relaxed text-sm italic"></p>
+                        
+                        <div class="space-y-4 mb-10">
+                            <div class="bg-white/5 p-6 rounded-2xl border-l-4 border-sky">
+                                <p class="text-[9px] font-black text-sky uppercase italic mb-1">🎁 Grand Prix :</p>
+                                <p id="view-rec-prize" class="text-2xl font-black italic text-white"></p>
+                            </div>
+                            <div class="bg-white/5 p-6 rounded-2xl border-l-4 border-orange_oz">
+                                <p class="text-[9px] font-black text-orange_oz uppercase italic mb-1">💰 Frais d'entrée :</p>
+                                <p class="text-xl font-black italic text-white"><span id="sidebar-price">2000</span> FCFA / DUO</p>
+                            </div>
+                        </div>
+                        
+                        <button onclick="showSection('s2')" class="w-full btn-glow-orange text-white py-5 rounded-2xl font-black text-lg uppercase italic tracking-widest">S'INSCRIRE IMMÉDIATEMENT</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION INSCRIPTION (SAISON 2) -->
+        <section id="s2" class="max-w-5xl mx-auto space-y-12">
+            <div class="bg-[#0d141d] rounded-[3.5rem] p-8 md:p-16 border border-sky/20 shadow-2xl relative overflow-hidden">
+                <!-- Compteur de slots stylisé -->
+                <div class="absolute top-0 right-0 p-10 text-right">
+                    <div class="bg-black/40 backdrop-blur-md p-6 rounded-3xl border border-white/5">
+                        <p class="text-[10px] text-gray-500 font-black uppercase tracking-widest italic mb-1">Places Disponibles</p>
+                        <p id="slots-display" class="text-6xl oswald font-black text-sky italic drop-shadow-[0_0_15px_rgba(0,191,255,0.4)]">0 / 32</p>
+                    </div>
+                </div>
+
+                <div class="max-w-2xl">
+                    <h2 id="view-s2-title" class="oswald text-5xl md:text-7xl font-black mb-6 italic uppercase text-white leading-none"></h2>
+                    <p id="view-s2-rules" class="text-gray-400 mb-12 italic text-lg border-l-4 border-sky pl-6 leading-relaxed"></p>
+                </div>
+                
+                <form id="form-inscription" onsubmit="handleRegistration(event)" class="space-y-12 relative z-10">
+                    <div class="space-y-6">
+                        <label class="text-[10px] font-black text-gray-500 uppercase italic tracking-[0.3em]">Mode de Participation</label>
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <button type="button" onclick="setRegType('solo')" id="type-solo" class="toggle-btn flex-1 py-6 rounded-2xl font-black uppercase italic text-lg transition-all">Solo (<span id="price-solo-display">1000</span> FCFA)</button>
+                            <button type="button" onclick="setRegType('duo')" id="type-duo" class="toggle-btn active flex-1 py-6 rounded-2xl font-black uppercase italic text-lg transition-all">Duo (<span id="price-duo-display">2000</span> FCFA)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-12">
+                        <!-- Capitaine -->
+                        <div class="space-y-6">
+                            <div class="flex items-center gap-4 border-b border-white/10 pb-4">
+                                <span class="w-10 h-10 bg-sky text-dark_oz flex items-center justify-center rounded-xl font-black italic">01</span>
+                                <h4 id="label-p1" class="oswald text-2xl font-black text-white uppercase italic">Capitaine d'équipe</h4>
+                            </div>
+                            <div class="space-y-4">
+                                <input type="text" id="p1-name" placeholder="Pseudo en jeu" required class="input-dark">
+                                <input type="text" id="p1-wa" placeholder="Numéro WhatsApp" required class="input-dark">
+                                <input type="text" id="p1-uid" placeholder="ID Free Fire (UID)" required class="input-dark">
+                            </div>
+                        </div>
+                        <!-- Partenaire -->
+                        <div id="container-p2" class="space-y-6">
+                            <div class="flex items-center gap-4 border-b border-white/10 pb-4">
+                                <span class="w-10 h-10 bg-white/10 text-white flex items-center justify-center rounded-xl font-black italic">02</span>
+                                <h4 class="oswald text-2xl font-black text-white uppercase italic">Co-équipier</h4>
+                            </div>
+                            <div class="space-y-4">
+                                <input type="text" id="p2-name" placeholder="Pseudo du partenaire" class="input-dark">
+                                <input type="text" id="p2-wa" placeholder="WhatsApp partenaire" class="input-dark">
+                                <input type="text" id="p2-uid" placeholder="UID partenaire" class="input-dark">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-8">
+                        <button type="submit" class="w-full btn-glow-sky py-8 rounded-3xl font-black text-3xl uppercase italic tracking-[0.2em] text-dark_oz">
+                            🚀 VALIDER L'INSCRIPTION
+                        </button>
+                        <p class="text-center text-[10px] text-gray-500 mt-6 italic uppercase font-bold tracking-widest">En validant, vous confirmez avoir pris connaissance du règlement.</p>
+                    </div>
+                </form>
+
+                <div id="reg-success" class="hidden bg-sky/10 border border-sky/30 p-16 rounded-[3rem] text-center space-y-8 animate-in zoom-in">
+                    <div class="w-24 h-24 bg-sky rounded-full flex items-center justify-center text-5xl mx-auto shadow-2xl shadow-sky/40">✅</div>
+                    <h3 class="text-5xl font-black text-white italic uppercase tracking-tighter">Félicitations !</h3>
+                    <p class="text-gray-400 italic text-xl">Voici votre code d'équipe à envoyer à l'administrateur :</p>
+                    <p id="final-id" class="oswald text-7xl font-black text-sky bg-black p-10 rounded-[2.5rem] border border-sky/20 italic tracking-widest"></p>
+                    <button onclick="location.reload()" class="bg-white text-dark_oz px-12 py-5 rounded-2xl font-black text-lg uppercase italic hover:bg-sky transition-all">TERMINER</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION RÈGLEMENT -->
+        <section id="s3" class="max-w-4xl mx-auto py-12">
+            <div class="bg-[#0d141d] border border-white/10 rounded-[4rem] p-12 md:p-24 shadow-2xl relative overflow-hidden card-glass">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-sky to-orange_oz"></div>
+                <div class="flex items-center gap-8 mb-16">
+                    <div class="w-24 h-24 bg-sky/10 rounded-[2rem] flex items-center justify-center text-5xl border border-sky/20">📜</div>
+                    <h2 id="view-s3-title" class="oswald text-6xl md:text-8xl font-black italic uppercase text-white tracking-tighter"></h2>
+                </div>
+                <div id="view-s3-rules" class="rules-content text-gray-300 text-lg md:text-2xl font-medium italic border-l-8 border-sky pl-12 mb-16 leading-relaxed"></div>
+                <div class="bg-white/5 p-10 rounded-[2.5rem] border border-white/5 flex flex-col md:flex-row items-center justify-between gap-8">
+                    <p class="text-gray-400 italic font-bold">OZERYX LEAGUE • RÈGLES OFFICIELLES 2025</p>
+                    <button onclick="showSection('s2')" class="btn-glow-orange text-white px-12 py-5 rounded-2xl font-black uppercase italic shadow-lg">J'AI COMPRIS</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION ADMIN (MODIFICATIONS EN TEMPS RÉEL) -->
+        <section id="admin" class="space-y-12">
+            <div id="admin-login" class="max-w-md mx-auto p-12 bg-[#0d141d] border border-white/5 rounded-[3.5rem] shadow-2xl card-glass">
+                <h2 class="oswald text-4xl font-black text-center mb-10 italic text-white uppercase tracking-widest">🔐 ACCÈS ADMIN</h2>
+                <form onsubmit="handleAdminLogin(event)" class="space-y-6">
+                    <input type="password" id="admin-pass-input" placeholder="Code secret" class="input-dark text-center text-2xl font-black">
+                    <button type="submit" class="w-full btn-glow-sky text-dark_oz py-5 rounded-2xl font-black italic uppercase text-xl">DÉVERROUILLER</button>
+                </form>
+            </div>
+
+            <div id="admin-panel" class="hidden space-y-12">
+                <div class="flex flex-col md:flex-row justify-between items-center bg-[#0d141d] p-10 rounded-[3rem] border border-sky/20 gap-8">
+                    <h2 class="oswald text-5xl font-black italic uppercase text-sky tracking-tighter">CENTRAL CONTROL</h2>
+                    <div class="flex gap-6">
+                        <button onclick="exportCSV()" class="bg-blue-600/10 text-blue-500 border border-blue-500/20 px-8 py-3 rounded-2xl font-black text-xs italic uppercase">Exporter CSV</button>
+                        <button onclick="adminLogout()" class="bg-red-600 text-white px-8 py-3 rounded-2xl font-black text-xs italic uppercase">Déconnexion</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap border-b border-white/5 gap-10 px-6">
+                    <button onclick="switchAdminTab('players')" id="tab-btn-players" class="tab-btn pb-6 oswald font-bold uppercase active italic text-xl tracking-widest">Joueurs</button>
+                    <button onclick="switchAdminTab('announcements')" id="tab-btn-announcements" class="tab-btn pb-6 oswald font-bold uppercase text-gray-500 italic text-xl tracking-widest">Gestionnaire d'Actus</button>
+                    <button onclick="switchAdminTab('content')" id="tab-btn-content" class="tab-btn pb-6 oswald font-bold uppercase text-gray-500 italic text-xl tracking-widest">Configuration Site</button>
+                    <button onclick="switchAdminTab('cloud')" id="tab-btn-cloud" class="tab-btn pb-6 oswald font-bold uppercase text-gray-500 italic text-xl tracking-widest">Cloud (Firebase)</button>
+                </div>
+
+                <!-- Admin Tab: ACTUALITÉS (C'est ici qu'on gère les annonces sans changer de version) -->
+                <div id="admin-tab-announcements" class="admin-tab-content hidden space-y-12">
+                    <div class="bg-white/5 p-12 rounded-[3rem] border border-sky/20 space-y-8 card-glass">
+                        <h4 class="oswald text-3xl font-black text-sky italic uppercase">Publier une nouvelle annonce</h4>
+                        <div class="grid md:grid-cols-2 gap-12">
+                            <div class="space-y-6">
+                                <label class="text-[10px] font-black text-gray-500 uppercase italic">Visuel de l'annonce</label>
+                                <div class="image-preview-slot h-64 border-2 border-dashed border-white/10 rounded-3xl flex items-center justify-center cursor-pointer overflow-hidden bg-black/40" onclick="document.getElementById('input-ann-img').click()">
+                                    <img id="preview-ann-img" src="" class="hidden w-full h-full object-cover">
+                                    <span id="ann-placeholder" class="text-xs text-gray-500 font-black italic uppercase text-center p-4">Cliquez pour ajouter une image<br>(Base64)</span>
+                                </div>
+                                <input type="file" id="input-ann-img" accept="image/*" class="hidden" onchange="previewImage('input-ann-img', 'preview-ann-img')">
+                            </div>
+                            <div class="space-y-6">
+                                <input id="ann-title" class="input-dark italic font-bold" placeholder="Titre (ex: TOURNOI DE DEMAIN)">
+                                <input id="ann-value" class="input-dark italic" placeholder="Date ou Statut (ex: 31 DÉCEMBRE)">
+                                <textarea id="ann-sub" class="input-dark h-32 text-sm italic" placeholder="Texte complet de l'annonce..."></textarea>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <input id="ann-btn-text" class="input-dark italic" placeholder="Texte bouton (ex: S'inscrire)">
+                                    <input id="ann-btn-url" class="input-dark italic" placeholder="Lien (ex: #s2)">
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="addAnnouncement()" class="w-full btn-glow-orange text-white py-6 rounded-3xl font-black italic uppercase text-xl shadow-2xl">📢 PUBLIER SUR LE SITE</button>
+                    </div>
+
+                    <div class="space-y-6">
+                        <h4 class="oswald text-2xl font-black text-gray-400 italic uppercase">Annonces Actives</h4>
+                        <div id="admin-ann-list" class="grid md:grid-cols-2 gap-6">
+                            <!-- Liste gérée par JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin Tab: JOUEURS -->
+                <div id="admin-tab-players" class="admin-tab-content space-y-10">
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <div class="bg-white/5 p-10 rounded-[2.5rem] border border-white/5">
+                            <p class="text-[10px] text-gray-500 font-black uppercase italic mb-2">Total Slots (Individuels)</p>
+                            <p id="admin-total-players" class="text-5xl font-black text-sky italic">0 / 32</p>
+                        </div>
+                        <div class="bg-white/5 p-10 rounded-[2.5rem] border border-white/5 text-right">
+                            <p class="text-[10px] text-gray-500 font-black uppercase italic mb-2">Cagnotte Inscriptions</p>
+                            <p id="admin-total-money" class="text-5xl font-black text-green-500 italic">0 FCFA</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto bg-[#0d141d] border border-white/5 rounded-[3rem]">
+                        <table class="w-full text-left">
+                            <thead class="bg-white/5 text-[10px] font-black uppercase italic text-gray-500">
+                                <tr>
+                                    <th class="p-8">Type</th>
+                                    <th class="p-8">ID Équipe</th>
+                                    <th class="p-8">Capitaine</th>
+                                    <th class="p-8">Partenaire</th>
+                                    <th class="p-8 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-players-list" class="text-sm italic"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Admin Tab: CONFIGURATION SITE -->
+                <div id="admin-tab-content" class="admin-tab-content hidden space-y-12">
+                    <div class="grid lg:grid-cols-2 gap-12">
+                        <div class="bg-white/5 p-12 rounded-[3rem] border border-white/5 space-y-8 card-glass">
+                            <h4 class="oswald text-3xl font-black text-sky italic uppercase">Accueil & Tarifs</h4>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <label class="text-[9px] text-gray-500 font-black uppercase italic">Prix Solo</label>
+                                    <input id="edit-solo-price" type="number" class="input-dark italic font-bold">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-[9px] text-gray-500 font-black uppercase italic">Prix Duo</label>
+                                    <input id="edit-duo-price" type="number" class="input-dark italic font-bold">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[9px] text-gray-500 font-black uppercase italic">Texte Hero Principal</label>
+                                <textarea id="edit-hero-text" class="input-dark h-32 italic"></textarea>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[9px] text-gray-500 font-black uppercase italic">Récompense Vainqueur</label>
+                                <input id="edit-rec-prize" class="input-dark font-black italic">
+                            </div>
+                        </div>
+                        <div class="bg-white/5 p-12 rounded-[3rem] border border-white/5 space-y-8 card-glass">
+                            <h4 class="oswald text-3xl font-black text-orange_oz italic uppercase">Pages Saisons & Règles</h4>
+                            <div class="space-y-2">
+                                <label class="text-[9px] text-gray-500 font-black uppercase italic">Titre Saison Actuelle</label>
+                                <input id="edit-s2-title" class="input-dark font-black italic">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[9px] text-gray-500 font-black uppercase italic">Résumé Règles Saison</label>
+                                <textarea id="edit-s2-rules" class="input-dark h-24 text-xs italic"></textarea>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[9px] text-gray-500 font-black uppercase italic">Texte Règlement Complet</label>
+                                <textarea id="edit-s3-rules" class="input-dark h-48 text-xs italic"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="saveSiteConfig()" class="w-full btn-glow-sky text-dark_oz py-8 rounded-[2.5rem] font-black text-2xl italic uppercase shadow-2xl">💾 ENREGISTRER TOUT LE SITE SUR LE CLOUD</button>
+                </div>
+
+                <!-- Admin Tab: CLOUD CONFIG -->
+                <div id="admin-tab-cloud" class="admin-tab-content hidden space-y-12">
+                    <div class="bg-white/5 p-12 rounded-[3.5rem] border border-sky/10 space-y-8 card-glass">
+                        <h4 class="oswald text-4xl font-black text-sky italic uppercase">Paramètres Firebase</h4>
+                        <p class="text-xs text-gray-400 italic font-medium leading-relaxed">
+                            C'est grâce à ces clés que votre site devient "Cloud". Les modifications seront instantanées sur tous les téléphones sans avoir à modifier le code sur GitHub.
+                        </p>
+                        <div class="grid gap-6">
+                            <input id="fb-apiKey" class="input-dark font-mono text-xs" placeholder="Firebase API Key">
+                            <input id="fb-dbUrl" class="input-dark font-mono text-xs" placeholder="Database URL (ex: https://xxx.firebaseio.com)">
+                            <input id="fb-projectId" class="input-dark font-mono text-xs" placeholder="Project ID">
+                        </div>
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <button onclick="saveFirebaseConfig()" class="flex-1 btn-glow-sky text-dark_oz py-5 rounded-2xl font-black italic uppercase">🚀 ACTIVER LA SYNCHRO TEMPS RÉEL</button>
+                            <button onclick="localStorage.removeItem('oz_fb_config'); location.reload();" class="bg-red-500/10 text-red-500 border border-red-500/20 px-8 py-5 rounded-2xl font-black italic uppercase">DÉSACTIVER LE CLOUD</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="mt-24 border-t border-white/5 bg-[#020508] py-24 text-center">
+        <h4 class="oswald text-5xl font-black text-sky italic mb-6 uppercase tracking-tighter">OZERYX LEAGUE</h4>
+        <p class="text-[10px] text-gray-700 font-bold uppercase tracking-[0.5em] italic">© 2025 • L'ÉLITE FREE FIRE • CLOUD EDITION V2</p>
+    </footer>
+
+    <script>
+        const ADMIN_PASS_KEY = "Ozeryx@Admin2025!";
+        const MAX_TOTAL_SLOTS = 32;
+        
+        const DEFAULTS = {
+            heroText: "Le tournoi suprême d'Ozeryx. Préparez vos viseurs, le combat pour la gloire commence ici.",
+            s2Title: "SAISON 2 : MODE SPAM",
+            s2Rules: "Règles : Tous les coups autorisés. Compétences Araignée/Dimitri interdites. Solo 1000 / Duo 2000 FCFA.",
+            s2SoloPrice: 1000, 
+            s2DuoPrice: 2000,
+            s3Title: "RÈGLEMENT OFFICIEL",
+            s3Rules: "1. Respect obligatoire.\n2. Pas de logiciels tiers (Hack).\n3. Retard > 5 min = DQ.\n4. Fair-play exigé.",
+            recTitle: "🔥 RECRUTEMENT SPAM",
+            recText: "Ton skill solo ou duo est-il prêt à dominer l'arène ?",
+            recPrize: "2 Abonnements Mensuels !",
+            announcements: [
+                { id: 1, title: 'Inscriptions', value: 'OUVERTES', sub: 'La saison 2 recrute ses champions. Rejoins l\'élite dès maintenant.', img: '', btnText: 'S\'inscrire', btnUrl: '#s2' }
+            ]
+        };
+
+        let siteConfig = DEFAULTS;
+        let players = [];
+        let currentRegType = 'duo';
+        let firebaseDB = null;
+
+        // --- FIREBASE : L'ÂME DU SITE ---
+        function initFirebase() {
+            const config = JSON.parse(localStorage.getItem('oz_fb_config'));
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+
+            if (config && config.apiKey && config.dbUrl) {
+                const firebaseConfig = {
+                    apiKey: config.apiKey,
+                    databaseURL: config.dbUrl,
+                    projectId: config.projectId,
+                };
+                
+                try {
+                    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                    firebaseDB = firebase.database();
+                    
+                    dot.classList.replace('bg-red-500', 'bg-green-500');
+                    text.innerText = "Cloud Connecté";
+                    text.classList.replace('text-gray-400', 'text-green-500');
+
+                    // Synchronisation Config
+                    firebaseDB.ref('siteConfig').on('value', (snap) => {
+                        if (snap.val()) {
+                            siteConfig = snap.val();
+                            renderHome(); renderS2(); renderS3();
+                        }
+                    });
+
+                    // Synchronisation Joueurs
+                    firebaseDB.ref('players').on('value', (snap) => {
+                        const data = snap.val();
+                        players = data ? Object.values(data) : [];
+                        updateSlots();
+                        if (!document.getElementById('admin-panel').classList.contains('hidden')) renderAdminPlayers();
+                    });
+                } catch (e) {
+                    console.error("Firebase Error", e);
+                }
+            } else {
+                // Fallback Local
+                siteConfig = JSON.parse(localStorage.getItem('oz_v15_config')) || DEFAULTS;
+                players = JSON.parse(localStorage.getItem('oz_v15_players')) || [];
+                renderHome(); renderS2(); renderS3();
+            }
+        }
+
+        function saveFirebaseConfig() {
+            const config = {
+                apiKey: document.getElementById('fb-apiKey').value.trim(),
+                dbUrl: document.getElementById('fb-dbUrl').value.trim(),
+                projectId: document.getElementById('fb-projectId').value.trim(),
+            };
+            if (!config.apiKey || !config.dbUrl) return alert("Les clés Firebase sont nécessaires !");
+            localStorage.setItem('oz_fb_config', JSON.stringify(config));
+            alert("✅ Cloud activé ! Le site va s'actualiser.");
+            location.reload();
+        }
+
+        // --- NAVIGATION & RENDU ---
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active-nav'));
+            
+            // Mapper les boutons de nav
+            const labels = { home: 'Accueil', s2: 'Inscriptions', s3: 'Règlement', admin: 'Admin' };
+            const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.innerText === labels[id]);
+            if(activeBtn) activeBtn.classList.add('active-nav');
+            
+            if(id === 'home') renderHome();
+            if(id === 's2') renderS2();
+            if(id === 's3') renderS3();
+            window.scrollTo({top:0, behavior:'smooth'});
+        }
+
+        function renderHome() {
+            document.getElementById('view-hero-text').innerText = siteConfig.heroText;
+            document.getElementById('view-rec-title').innerText = siteConfig.recTitle;
+            document.getElementById('view-rec-text').innerText = siteConfig.recText;
+            document.getElementById('view-rec-prize').innerText = siteConfig.recPrize;
+            document.getElementById('sidebar-price').innerText = siteConfig.s2DuoPrice;
+
+            const annContainer = document.getElementById('view-announcements-list');
+            const anns = siteConfig.announcements || [];
+            
+            if(anns.length === 0) {
+                annContainer.innerHTML = '<div class="text-center py-20 opacity-20 italic">Aucune annonce pour le moment.</div>';
+            } else {
+                annContainer.innerHTML = anns.map(a => `
+                    <div class="announcement-card overflow-hidden shadow-2xl p-10 flex flex-col md:flex-row items-center gap-10">
+                        ${a.img ? `<img src="${a.img}" class="w-32 h-32 rounded-3xl object-cover border-2 border-sky/20">` : '<div class="w-32 h-32 bg-sky/10 rounded-3xl flex items-center justify-center text-4xl">📢</div>'}
+                        <div class="flex-1 text-center md:text-left space-y-3">
+                            <div class="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
+                                <h4 class="oswald text-4xl font-black italic uppercase text-white">${a.title}</h4>
+                                <span class="bg-sky text-dark_oz text-[10px] font-black px-3 py-1 rounded-md uppercase italic w-fit mx-auto md:mx-0">${a.value}</span>
+                            </div>
+                            <p class="text-gray-400 italic text-lg leading-relaxed">${a.sub}</p>
+                        </div>
+                        ${a.btnText ? `<button onclick="handleAction('${a.btnUrl}')" class="px-10 py-5 bg-white text-dark_oz font-black rounded-2xl transition-all italic uppercase text-sm hover:bg-sky">${a.btnText}</button>` : ''}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderS2() {
+            document.getElementById('view-s2-title').innerText = siteConfig.s2Title;
+            document.getElementById('view-s2-rules').innerText = siteConfig.s2Rules;
+            document.getElementById('price-solo-display').innerText = siteConfig.s2SoloPrice;
+            document.getElementById('price-duo-display').innerText = siteConfig.s2DuoPrice;
+            updateSlots();
+        }
+
+        function renderS3() {
+            document.getElementById('view-s3-title').innerText = siteConfig.s3Title;
+            document.getElementById('view-s3-rules').innerText = siteConfig.s3Rules;
+        }
+
+        function handleAction(url) { 
+            if(url.startsWith('#')) showSection(url.substring(1)); 
+            else if(url) window.open(url, '_blank'); 
+        }
+
+        function setRegType(type) {
+            currentRegType = type;
+            document.getElementById('type-solo').classList.toggle('active', type === 'solo');
+            document.getElementById('type-duo').classList.toggle('active', type === 'duo');
+            document.getElementById('container-p2').style.display = type === 'solo' ? 'none' : 'block';
+            document.getElementById('label-p1').innerText = type === 'solo' ? "Pseudo du Joueur" : "Capitaine d'équipe";
+            document.querySelectorAll('#container-p2 input').forEach(i => i.required = type === 'duo');
+        }
+
+        function updateSlots() {
+            const count = players.reduce((t, p) => t + (p.type === 'duo' ? 2 : 1), 0);
+            const el = document.getElementById('slots-display');
+            if(el) {
+                el.innerText = `${count} / ${MAX_TOTAL_SLOTS}`;
+                if(count >= MAX_TOTAL_SLOTS) {
+                    document.getElementById('form-inscription').classList.add('opacity-20', 'pointer-events-none');
+                    el.classList.replace('text-sky', 'text-red-500');
+                }
+            }
+        }
+
+        function handleRegistration(e) {
+            e.preventDefault();
+            const count = players.reduce((t, p) => t + (p.type === 'duo' ? 2 : 1), 0);
+            const needed = currentRegType === 'duo' ? 2 : 1;
+            if(count + needed > MAX_TOTAL_SLOTS) return alert("❌ Tournoi complet, plus de places disponibles.");
+            
+            const teamId = Math.floor(100000 + Math.random() * 900000).toString() + "OZX";
+            const team = {
+                id: teamId, type: currentRegType,
+                p1: { name: document.getElementById('p1-name').value, wa: document.getElementById('p1-wa').value, uid: document.getElementById('p1-uid').value },
+                p2: currentRegType === 'duo' ? { name: document.getElementById('p2-name').value, wa: document.getElementById('p2-wa').value, uid: document.getElementById('p2-uid').value } : null,
+                price: currentRegType === 'duo' ? siteConfig.s2DuoPrice : siteConfig.s2SoloPrice,
+                date: new Date().toLocaleDateString()
+            };
+
+            if (firebaseDB) {
+                firebaseDB.ref('players/' + teamId).set(team);
+            } else {
+                players.push(team);
+                localStorage.setItem('oz_v15_players', JSON.stringify(players));
+            }
+
+            document.getElementById('form-inscription').classList.add('hidden');
+            document.getElementById('reg-success').classList.remove('hidden');
+            document.getElementById('final-id').innerText = team.id;
+        }
+
+        // --- ADMIN : LOGIQUE DE GESTION ---
+        function handleAdminLogin(e) { e.preventDefault(); if(document.getElementById('admin-pass-input').value === ADMIN_PASS_KEY) { document.getElementById('admin-login').classList.add('hidden'); document.getElementById('admin-panel').classList.remove('hidden'); switchAdminTab('players'); } else alert("Accès non autorisé."); }
+        function adminLogout() { document.getElementById('admin-login').classList.remove('hidden'); document.getElementById('admin-panel').classList.add('hidden'); }
+
+        function switchAdminTab(id) {
+            document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => { 
+                b.classList.remove('text-sky', 'border-b-4', 'border-sky'); b.classList.add('text-gray-500'); 
+            });
+            document.getElementById(`admin-tab-${id}`).classList.remove('hidden');
+            const btn = document.getElementById(`tab-btn-${id}`);
+            btn.classList.replace('text-gray-500', 'text-sky');
+            btn.classList.add('border-b-4', 'border-sky');
+            
+            if(id === 'players') renderAdminPlayers();
+            if(id === 'announcements') renderAdminAnnouncements();
+            if(id === 'content') loadSettingsToInputs();
+        }
+
+        function renderAdminPlayers() {
+            const list = document.getElementById('admin-players-list');
+            list.innerHTML = '';
+            let tP = 0, tM = 0;
+            players.forEach((d, i) => {
+                tP += (d.type === 'duo' ? 2 : 1); tM += d.price;
+                list.innerHTML += `<tr class="border-b border-white/5"><td class="p-8 font-black uppercase text-[10px] text-sky">${d.type}</td><td class="p-8 font-black oswald tracking-widest text-white">${d.id}</td><td class="p-8 text-xs font-bold">${d.p1.name}</td><td class="p-8 text-xs">${d.p2 ? d.p2.name : '-'}</td><td class="p-8 text-center"><button onclick="deletePlayer('${d.id}')" class="text-red-500 text-xl">🗑️</button></td></tr>`;
+            });
+            document.getElementById('admin-total-players').innerText = `${tP} / 32`;
+            document.getElementById('admin-total-money').innerText = `${tM} FCFA`;
+        }
+
+        function deletePlayer(id) {
+            if(confirm("Supprimer définitivement ce joueur/duo ?")) {
+                if(firebaseDB) firebaseDB.ref('players/' + id).remove();
+                else {
+                    players = players.filter(p => p.id !== id);
+                    localStorage.setItem('oz_v15_players', JSON.stringify(players));
+                    renderAdminPlayers();
+                }
+            }
+        }
+
+        // --- GESTION DES ANNONCES (CLOUD) ---
+        function renderAdminAnnouncements() {
+            const list = document.getElementById('admin-ann-list');
+            const anns = siteConfig.announcements || [];
+            list.innerHTML = anns.map((a, i) => `
+                <div class="bg-white/5 p-6 rounded-3xl border border-white/10 flex justify-between items-center group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-sky/10 rounded-xl flex items-center justify-center text-xl">${a.img ? '🖼️' : '📢'}</div>
+                        <p class="text-xs font-black uppercase italic text-white">${a.title}</p>
+                    </div>
+                    <button onclick="deleteAnn(${i})" class="bg-red-500 text-white w-10 h-10 rounded-xl font-black shadow-lg">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function addAnnouncement() {
+            const title = document.getElementById('ann-title').value;
+            const value = document.getElementById('ann-value').value;
+            const sub = document.getElementById('ann-sub').value;
+            const btnText = document.getElementById('ann-btn-text').value;
+            const btnUrl = document.getElementById('ann-btn-url').value;
+            const img = document.getElementById('preview-ann-img').src.includes('base64') ? document.getElementById('preview-ann-img').src : '';
+
+            if(!title || !value || !sub) return alert("Le titre, la date et le texte sont obligatoires !");
+            
+            if(!siteConfig.announcements) siteConfig.announcements = [];
+            siteConfig.announcements.unshift({ id: Date.now(), title, value, sub, img, btnText, btnUrl });
+            
+            saveSiteConfig();
+            
+            // Reset form
+            ['ann-title', 'ann-value', 'ann-sub', 'ann-btn-text', 'ann-btn-url'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('preview-ann-img').src = '';
+            document.getElementById('preview-ann-img').classList.add('hidden');
+            document.getElementById('ann-placeholder').classList.remove('hidden');
+            
+            alert("🚀 Annonce publiée avec succès !");
+            renderAdminAnnouncements();
+        }
+
+        function deleteAnn(i) {
+            if(confirm("Supprimer cette annonce du site ?")) {
+                siteConfig.announcements.splice(i, 1);
+                saveSiteConfig();
+                renderAdminAnnouncements();
+            }
+        }
+
+        // --- SAUVEGARDE CONFIG ---
+        function loadSettingsToInputs() {
+            document.getElementById('edit-solo-price').value = siteConfig.s2SoloPrice;
+            document.getElementById('edit-duo-price').value = siteConfig.s2DuoPrice;
+            document.getElementById('edit-hero-text').value = siteConfig.heroText;
+            document.getElementById('edit-rec-prize').value = siteConfig.recPrize;
+            document.getElementById('edit-s2-title').value = siteConfig.s2Title;
+            document.getElementById('edit-s2-rules').value = siteConfig.s2Rules;
+            document.getElementById('edit-s3-rules').value = siteConfig.s3Rules;
+        }
+
+        function saveSiteConfig() {
+            const newConfig = {
+                ...siteConfig,
+                s2SoloPrice: parseInt(document.getElementById('edit-solo-price').value) || 1000,
+                s2DuoPrice: parseInt(document.getElementById('edit-duo-price').value) || 2000,
+                heroText: document.getElementById('edit-hero-text').value,
+                recPrize: document.getElementById('edit-rec-prize').value,
+                s2Title: document.getElementById('edit-s2-title').value,
+                s2Rules: document.getElementById('edit-s2-rules').value,
+                s3Rules: document.getElementById('edit-s3-rules').value,
+            };
+
+            if (firebaseDB) {
+                firebaseDB.ref('siteConfig').set(newConfig);
+            } else {
+                siteConfig = newConfig;
+                localStorage.setItem('oz_v15_config', JSON.stringify(siteConfig));
+            }
+            alert("✅ Site synchronisé sur le Cloud !");
+        }
+
+        function previewImage(inputId, previewId) {
+            const file = document.getElementById(inputId).files[0];
+            if (file) { 
+                const r = new FileReader(); 
+                r.onload = (e) => { 
+                    document.getElementById(previewId).src = e.target.result; 
+                    document.getElementById(previewId).classList.remove('hidden'); 
+                    document.getElementById('ann-placeholder').classList.add('hidden');
+                }; 
+                r.readAsDataURL(file); 
+            }
+        }
+
+        function exportCSV() {
+            let csv = "ID,TYPE,P1_NOM,P1_WA,P1_UID,P2_NOM,P2_WA,P2_UID,PRIX,DATE\n";
+            players.forEach(p => { 
+                const p2 = p.p2 || {name:'', wa:'', uid:''}; 
+                csv += `${p.id},${p.type},${p.p1.name},${p.p1.wa},${p.p1.uid},${p2.name},${p2.wa},${p2.uid},${p.price},${p.date}\n`; 
+            });
+            const a = document.createElement('a'); 
+            a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); 
+            a.download = `Ozeryx_Inscriptions_${new Date().toLocaleDateString()}.csv`; 
+            a.click();
+        }
+
+        window.onload = () => { initFirebase(); setRegType('duo'); };
+    </script>
+</body>
+</html>
